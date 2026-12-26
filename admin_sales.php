@@ -93,8 +93,14 @@ $categories = Category::all();
 
                 </div>
                 <div style="flex: 5; padding: 16px">
-                    <div class="subtitle">Transactions</div>
+                    <div class="flex align-center sales-heading">
+                        <div class="subtitle">Transactions</div>
+                        <!-- C3: prints the sales shown below, with the same filter -->
+                        <a href="admin_sales_pdf.php?<?= htmlspecialchars(http_build_query($filter->toQuery())) ?>" target="_blank" class="btn btn-primary">Print PDF</a>
+                    </div>
                     <hr/>
+
+                    <?php displayFlashMessage('sales_pdf') ?>
 
                     <?php if ($filter->error) : ?>
                         <div class="alert alert-error"><?= htmlspecialchars($filter->error) ?> Showing all sales.</div>
