@@ -1,0 +1,50 @@
+/* C2: Filter Sales Report */
+.sales-filter {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 12px;
+    padding: 16px;
+    margin: 16px 16px 0;
+}
+
+.sales-filter .form-control {
+    flex: 1;
+    min-width: 130px;
+}
+
+.sales-filter .form-control input,
+.sales-filter .form-control select {
+    width: 100%;
+    height: 36px;
+    box-sizing: border-box;
+}
+
+.sales-filter .btn {
+    height: 36px;
+    box-sizing: border-box;
+    font-size: 1em;
+}
+
+.sales-summary {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 8px 16px;
+    margin: 12px 0;
+}
+
+.sales-empty {
+    padding: 32px 16px;
+    text-align: center;
+}
+
+/* Leave room for the sort icon */
+#transactionsTable th a {
+    box-sizing: border-box;
+    padding-right: 18px;
+}
+
+.sales-date {
+    white-space: nowrap;
+}
