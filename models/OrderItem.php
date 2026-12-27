@@ -27,7 +27,7 @@ class OrderItem
      *
      * @return StockNotification|null Triggered low stock alert, if any.
      */
-    public static function add($orderId, $item)
+    private static function add($orderId, $item)
     {
         global $connection;
 
@@ -41,11 +41,11 @@ class OrderItem
         $product = Product::findForUpdate($productId);
 
         if (!$product) {
-            throw new RuntimeException('Selected product no longer exists.');
+            throw new DomainException('Selected product no longer exists.');
         }
 
         if ($product->quantity < $requestedQty) {
-            throw new RuntimeException(
+            throw new DomainException(
                 sprintf(
                     'Insufficient stock for "%s". Available: %d, requested: %d.',
                     $product->name,
@@ -57,7 +57,7 @@ class OrderItem
 
         // Atomic stock deduction guarantees stock can never fall below zero
         if (!Product::deductStock($product->id, $requestedQty)) {
-            throw new RuntimeException(
+            throw new DomainException(
                 sprintf('Unable to complete checkout: "%s" does not have enough stock.', $product->name)
             );
         }

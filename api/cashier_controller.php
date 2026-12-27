@@ -28,10 +28,24 @@ if (post('action') === 'proccess_order') {
                 FLASH_WARNING
             );
         }
-    } catch (Throwable $e) {
+    } catch (PDOException $e) {
+        error_log('Checkout database error: ' . $e->getMessage());
+        flashMessage(
+            'transaction',
+            'Unable to complete checkout due to a system error. Please try again.',
+            FLASH_ERROR
+        );
+    } catch (InvalidArgumentException | DomainException $e) {
         flashMessage(
             'transaction',
             htmlspecialchars($e->getMessage(), ENT_QUOTES, 'UTF-8'),
+            FLASH_ERROR
+        );
+    } catch (Throwable $e) {
+        error_log('Checkout unexpected error: ' . $e->getMessage());
+        flashMessage(
+            'transaction',
+            'An unexpected error occurred while processing the order. Please try again.',
             FLASH_ERROR
         );
     }

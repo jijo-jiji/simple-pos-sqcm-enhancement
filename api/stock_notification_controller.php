@@ -7,15 +7,29 @@ if (!$currentUser || $currentUser->role !== ROLE_ADMIN) {
     redirect('../login.php');
 }
 
-$action = get('action') ?: post('action');
+$redirectTarget = post('return_to') === 'home'
+    ? '../admin_home.php'
+    : '../admin_stock_notifications.php';
+
+if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+    flashMessage('stock_notifications', 'Invalid request method.', FLASH_ERROR);
+    redirect('../admin_stock_notifications.php');
+}
+
+if (!verifyCsrfToken(post('csrf_token'))) {
+    flashMessage('stock_notifications', 'Invalid or expired request token. Please try again.', FLASH_ERROR);
+    redirect($redirectTarget);
+}
+
+$action = post('action');
 
 if ($action === 'mark_read') {
-    $id = intval(get('id') ?: post('id'));
+    $id = intval(post('id'));
     if ($id > 0) {
         StockNotification::markAsRead($id);
         flashMessage('stock_notifications', 'Notification marked as read.', FLASH_SUCCESS);
     }
-    redirect('../admin_stock_notifications.php');
+    redirect($redirectTarget);
 }
 
 if ($action === 'mark_all_read') {
@@ -25,16 +39,16 @@ if ($action === 'mark_all_read') {
         $count > 0 ? "Marked {$count} notification(s) as read." : 'No unread notifications to mark.',
         FLASH_SUCCESS
     );
-    redirect('../admin_stock_notifications.php');
+    redirect($redirectTarget);
 }
 
 if ($action === 'delete') {
-    $id = intval(get('id') ?: post('id'));
+    $id = intval(post('id'));
     if ($id > 0) {
         StockNotification::delete($id);
         flashMessage('stock_notifications', 'Notification deleted.', FLASH_SUCCESS);
     }
-    redirect('../admin_stock_notifications.php');
+    redirect($redirectTarget);
 }
 
 if ($action === 'scan') {
@@ -48,7 +62,7 @@ if ($action === 'scan') {
         ),
         FLASH_SUCCESS
     );
-    redirect('../admin_stock_notifications.php');
+    redirect($redirectTarget);
 }
 
 if ($action === 'update_threshold') {
@@ -57,13 +71,13 @@ if ($action === 'update_threshold') {
 
     if ($productId <= 0 || $minStockLevel === '' || !is_numeric($minStockLevel) || intval($minStockLevel) < 0) {
         flashMessage('stock_notifications', 'Minimum stock level must be 0 or greater.', FLASH_ERROR);
-        redirect('../admin_stock_notifications.php');
+        redirect($redirectTarget);
     }
 
     $product = Product::find($productId);
     if (!$product) {
         flashMessage('stock_notifications', 'Product not found.', FLASH_ERROR);
-        redirect('../admin_stock_notifications.php');
+        redirect($redirectTarget);
     }
 
     $product->min_stock_level = intval($minStockLevel);
@@ -81,7 +95,7 @@ if ($action === 'update_threshold') {
     }
 
     flashMessage('stock_notifications', $msg, FLASH_SUCCESS);
-    redirect('../admin_stock_notifications.php');
+    redirect($redirectTarget);
 }
 
 if ($action === 'bulk_threshold') {
@@ -89,7 +103,7 @@ if ($action === 'bulk_threshold') {
 
     if ($minStockLevel === '' || !is_numeric($minStockLevel) || intval($minStockLevel) < 0) {
         flashMessage('stock_notifications', 'Default minimum stock level must be 0 or greater.', FLASH_ERROR);
-        redirect('../admin_stock_notifications.php');
+        redirect($redirectTarget);
     }
 
     $level = intval($minStockLevel);
@@ -109,7 +123,7 @@ if ($action === 'bulk_threshold') {
         ),
         FLASH_SUCCESS
     );
-    redirect('../admin_stock_notifications.php');
+    redirect($redirectTarget);
 }
 
-redirect('../admin_stock_notifications.php');
+redirect($redirectTarget);

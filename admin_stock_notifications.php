@@ -72,9 +72,17 @@ $lowStockOnlyCount = count(array_filter($products, fn($p) => !$p->isOutOfStock()
                     </div>
 
                     <div class="flex gap-16">
-                        <a href="api/stock_notification_controller.php?action=scan" class="btn btn-primary btn-sm">Check &amp; Send Low Stock Alerts</a>
+                        <form method="POST" action="api/stock_notification_controller.php" class="inline-action-form">
+                            <?= csrfInput() ?>
+                            <input type="hidden" name="action" value="scan">
+                            <button type="submit" class="btn btn-primary btn-sm">Check &amp; Send Low Stock Alerts</button>
+                        </form>
                         <?php if ($unreadCount > 0) : ?>
-                        <a href="api/stock_notification_controller.php?action=mark_all_read" class="btn btn-outlined btn-sm">Mark All as Read</a>
+                        <form method="POST" action="api/stock_notification_controller.php" class="inline-action-form">
+                            <?= csrfInput() ?>
+                            <input type="hidden" name="action" value="mark_all_read">
+                            <button type="submit" class="btn btn-outlined btn-sm">Mark All as Read</button>
+                        </form>
                         <?php endif; ?>
                     </div>
                 </div>
@@ -138,9 +146,19 @@ $lowStockOnlyCount = count(array_filter($products, fn($p) => !$p->isOutOfStock()
                                             <a href="#" onclick="addStock(<?= $notification->product_id ?>, 'notifications'); return false;" class="text-green-300">Restock</a>
                                         <?php endif; ?>
                                         <?php if ($notification->status === StockNotification::STATUS_UNREAD) : ?>
-                                            <a href="api/stock_notification_controller.php?action=mark_read&id=<?= $notification->id ?>" class="text-primary ml-16">Mark Read</a>
+                                            <form method="POST" action="api/stock_notification_controller.php" class="inline-action-form">
+                                                <?= csrfInput() ?>
+                                                <input type="hidden" name="action" value="mark_read">
+                                                <input type="hidden" name="id" value="<?= $notification->id ?>">
+                                                <button type="submit" class="btn-link text-primary ml-16">Mark Read</button>
+                                            </form>
                                         <?php endif; ?>
-                                        <a href="api/stock_notification_controller.php?action=delete&id=<?= $notification->id ?>" class="text-red-500 ml-16">Delete</a>
+                                        <form method="POST" action="api/stock_notification_controller.php" class="inline-action-form" onsubmit="return confirm('Are you sure you want to delete this stock notification?');">
+                                            <?= csrfInput() ?>
+                                            <input type="hidden" name="action" value="delete">
+                                            <input type="hidden" name="id" value="<?= $notification->id ?>">
+                                            <button type="submit" class="btn-link text-red-500 ml-16">Delete</button>
+                                        </form>
                                     </td>
                                 </tr>
                             <?php endforeach; ?>
@@ -151,6 +169,7 @@ $lowStockOnlyCount = count(array_filter($products, fn($p) => !$p->isOutOfStock()
                 <div class="toolbar mt-16">
                     <div class="section-heading" style="margin: 0;">Minimum Stock Level Settings</div>
                     <form method="POST" action="api/stock_notification_controller.php" class="inline-threshold-form">
+                        <?= csrfInput() ?>
                         <input type="hidden" name="action" value="bulk_threshold">
                         <label for="bulk_min_stock">Apply default to all products:</label>
                         <input id="bulk_min_stock" type="number" name="min_stock_level" min="0" value="<?= DEFAULT_MIN_STOCK_LEVEL ?>" required>
@@ -188,6 +207,7 @@ $lowStockOnlyCount = count(array_filter($products, fn($p) => !$p->isOutOfStock()
                                 </td>
                                 <td>
                                     <form method="POST" action="api/stock_notification_controller.php" class="inline-threshold-form">
+                                        <?= csrfInput() ?>
                                         <input type="hidden" name="action" value="update_threshold">
                                         <input type="hidden" name="product_id" value="<?= $product->id ?>">
                                         <input type="number" name="min_stock_level" min="0" value="<?= $product->min_stock_level ?>" required>

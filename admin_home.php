@@ -35,6 +35,7 @@ $unreadCount = count(array_filter($activeAlerts, fn($a) => $a->status === StockN
 
                 <?php displayFlashMessage('delete_product') ?>
                 <?php displayFlashMessage('add_stock') ?>
+                <?php displayFlashMessage('stock_notifications') ?>
 
                 <?php if (!empty($activeAlerts)) : ?>
                 <div class="stock-alert-banner" role="alert">
@@ -45,7 +46,12 @@ $unreadCount = count(array_filter($activeAlerts, fn($a) => $a->status === StockN
                         <div class="flex gap-16">
                             <a href="admin_stock_notifications.php" class="btn btn-primary btn-sm">Manage Stock Notifications</a>
                             <?php if ($unreadCount > 0) : ?>
-                            <a href="api/stock_notification_controller.php?action=mark_all_read" class="btn btn-outlined btn-sm">Mark All Read</a>
+                            <form method="POST" action="api/stock_notification_controller.php" class="inline-action-form">
+                                <?= csrfInput() ?>
+                                <input type="hidden" name="action" value="mark_all_read">
+                                <input type="hidden" name="return_to" value="home">
+                                <button type="submit" class="btn btn-outlined btn-sm">Mark All Read</button>
+                            </form>
                             <?php endif; ?>
                         </div>
                     </div>
