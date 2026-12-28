@@ -15,6 +15,10 @@ class Order
         $this->created_at = $order['created_at'];
     }
 
+    /**
+     * Inserts an order row and returns it via lastInsertId() so concurrent checkouts
+     * inside transactions always receive their own order record.
+     */
     public static function create($user_id)
     {
         global $connection;
@@ -28,6 +32,9 @@ class Order
         return $lastId ? static::find($lastId) : static::getLastRecord();
     }
 
+    /**
+     * Looks up a single order by primary key.
+     */
     public static function find($id)
     {
         global $connection;

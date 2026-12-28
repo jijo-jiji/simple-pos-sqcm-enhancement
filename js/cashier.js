@@ -15,6 +15,7 @@ document.addEventListener('alpine:init', function () {
                 })
             },
 
+            // Client-side pre-check complements server-side transactional stock locking
             validate: function(e) {
                 if (this.carts.length == 0) {
                     alert('Please add at least one product to the cart.');
@@ -22,6 +23,7 @@ document.addEventListener('alpine:init', function () {
                     return;
                 }
 
+                // Prevent submitting quantities above available stock before hitting the server
                 for (let cart of this.carts) {
                     if (cart.quantity < 1 || cart.quantity > cart.product.quantity) {
                         alert(`Insufficient stock for ${cart.product.name}. Available: ${cart.product.quantity}`);
@@ -63,6 +65,7 @@ document.addEventListener('alpine:init', function () {
                 }
             },
 
+            // Cap cart quantity at the product's available stock and notify the cashier clearly
             addQuantity: function(cart){
                 if (cart.quantity < cart.product.quantity) {
                     cart.quantity++
@@ -76,6 +79,7 @@ document.addEventListener('alpine:init', function () {
                 let product = products.find(product=>product.id == id)
                 let cart = this.carts.find(cart => cart.product.id == id) 
 
+                // Reject out-of-stock products immediately so cashier cannot add 0-stock items
                 if (!product || product.quantity < 1) return alert('Out of stock');
 
 

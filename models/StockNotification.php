@@ -2,6 +2,13 @@
 
 require_once __DIR__.'/../_init.php';
 
+/**
+ * C1 (Module M2): Manages persistent low-stock and out-of-stock notifications.
+ *
+ * Implements:
+ * - "Manage Stock Notifications" (<<include>> "Send Low Stock Alert")
+ * - "Send Low Stock Alert" (<<extend>> "Checkout Order" when stock <= min_stock_level)
+ */
 class StockNotification
 {
     public const SEVERITY_LOW_STOCK = 'LOW_STOCK';
@@ -42,6 +49,7 @@ class StockNotification
         $this->updated_at = $data['updated_at'] ?? $data['created_at'];
         $this->resolved_at = $data['resolved_at'] ?? null;
 
+        // Joined live product fields let the UI display current stock alongside the alert snapshot
         $this->product_name = $data['product_name'] ?? '';
         $this->category_name = $data['category_name'] ?? '';
         $this->live_quantity = isset($data['live_quantity']) ? intval($data['live_quantity']) : $this->current_quantity;
@@ -49,18 +57,22 @@ class StockNotification
     }
 
     /**
-     * Use Case: Send Low Stock Alert
-     * Triggered via <<extend>> Checkout Order or <<include>> Manage Stock Notifications.
+     * Use Case: Send Low Stock Alert.
+     *
+     * Creates or updates an active alert when a product's stock is at or below its
+     * minimum threshold, or resolves any open alert if stock has recovered.
      */
     public static function sendLowStockAlert(Product $product, ?int $orderId = null): ?StockNotification
     {
         global $connection;
 
+        // Automatically clear active alerts if stock is now healthy
         if (!$product->isLowStock()) {
             static::resolveForProduct($product->id);
             return null;
         }
 
+        // Escalate severity to OUT_OF_STOCK once zero units remain
         $severity = $product->isOutOfStock()
             ? self::SEVERITY_OUT_OF_STOCK
             : self::SEVERITY_LOW_STOCK;
@@ -80,7 +92,7 @@ class StockNotification
             );
         }
 
-        // Check for an existing active (unresolved) alert for this product to avoid duplicate spam
+        // Reuse any existing open alert for this product so repeated sales do not flood the table
         $existingStmt = $connection->prepare(
             "SELECT * FROM stock_notifications
              WHERE product_id = :product_id AND status IN ('UNREAD', 'READ')
@@ -91,7 +103,8 @@ class StockNotification
         $existing = $existingStmt->fetch(PDO::FETCH_ASSOC);
 
         if ($existing) {
-            // Re-surface alert as UNREAD if triggered by a new checkout or stock dropped further / severity escalated
+            // Re-surface as UNREAD on new checkout, further stock drop, or escalation to OUT_OF_STOCK
+            // so Admin immediately sees worsening inventory even if they read an earlier warning
             $shouldMarkUnread = (
                 $orderId !== null
                 || $existing['status'] === self::STATUS_UNREAD
@@ -100,6 +113,7 @@ class StockNotification
             );
             $newStatus = $shouldMarkUnread ? self::STATUS_UNREAD : $existing['status'];
 
+            // COALESCE preserves the original triggering order_id during manual scans or threshold edits
             $updateStmt = $connection->prepare(
                 'UPDATE stock_notifications
                  SET order_id = COALESCE(:order_id, order_id),
@@ -124,6 +138,7 @@ class StockNotification
             return static::find($existing['id']);
         }
 
+        // No open alert exists yet; insert a new UNREAD alert so the navbar badge increments at once
         $insertStmt = $connection->prepare(
             "INSERT INTO stock_notifications
              (product_id, order_id, current_quantity, min_stock_level, severity, status, message)
@@ -140,6 +155,9 @@ class StockNotification
         return static::find($connection->lastInsertId());
     }
 
+    /**
+     * Marks all open alerts for a product as RESOLVED while preserving audit history.
+     */
     public static function resolveForProduct(int $productId): int
     {
         global $connection;
@@ -155,6 +173,9 @@ class StockNotification
         return $stmt->rowCount();
     }
 
+    /**
+     * Reconciles a single product's notification state after restock, creation, or threshold changes.
+     */
     public static function syncForProduct(Product $product, ?int $orderId = null): ?StockNotification
     {
         if ($product->isLowStock()) {
@@ -165,6 +186,10 @@ class StockNotification
         return null;
     }
 
+    /**
+     * Scans every product in inventory to trigger missing low-stock alerts and
+     * resolve alerts for products that have already been restocked.
+     */
     public static function syncAllLowStockAlerts(): array
     {
         $products = Product::all();
@@ -186,6 +211,9 @@ class StockNotification
         ];
     }
 
+    /**
+     * Fetches a single notification joined with live product and category info.
+     */
     public static function find($id): ?StockNotification
     {
         global $connection;
@@ -205,6 +233,10 @@ class StockNotification
         return $row ? new StockNotification($row) : null;
     }
 
+    /**
+     * Lists notifications optionally filtered by lifecycle status.
+     * Priority ordering surfaces UNREAD and OUT_OF_STOCK alerts at the top for fast Admin action.
+     */
     public static function all(?string $statusFilter = null): array
     {
         global $connection;
@@ -212,6 +244,7 @@ class StockNotification
         $where = '';
         $params = [];
 
+        // Allow only known status values so filter input cannot alter SQL structure
         if ($statusFilter === 'ACTIVE') {
             $where = "WHERE sn.status IN ('UNREAD', 'READ')";
         } elseif (in_array($statusFilter, [self::STATUS_UNREAD, self::STATUS_READ, self::STATUS_RESOLVED], true)) {
@@ -248,16 +281,25 @@ class StockNotification
         return array_map(fn($row) => new StockNotification($row), $rows);
     }
 
+    /**
+     * Returns all unresolved alerts (UNREAD + READ) for the Admin home banner.
+     */
     public static function getActiveAlerts(): array
     {
         return static::all('ACTIVE');
     }
 
+    /**
+     * Returns only UNREAD alerts awaiting Admin acknowledgment.
+     */
     public static function getUnreadAlerts(): array
     {
         return static::all(self::STATUS_UNREAD);
     }
 
+    /**
+     * Counts UNREAD alerts for the live sidebar notification badge.
+     */
     public static function countUnread(): int
     {
         global $connection;
@@ -266,6 +308,9 @@ class StockNotification
         return intval($stmt->fetchColumn());
     }
 
+    /**
+     * Counts all unresolved (UNREAD + READ) alerts for summary KPI cards.
+     */
     public static function countActive(): int
     {
         global $connection;
@@ -274,6 +319,9 @@ class StockNotification
         return intval($stmt->fetchColumn());
     }
 
+    /**
+     * Acknowledges one UNREAD alert without resolving it (stock is still low until restocked).
+     */
     public static function markAsRead(int $id): void
     {
         global $connection;
@@ -285,6 +333,9 @@ class StockNotification
         $stmt->execute();
     }
 
+    /**
+     * Bulk-acknowledges all UNREAD alerts so Admin can clear the unread badge in one click.
+     */
     public static function markAllAsRead(): int
     {
         global $connection;
@@ -297,6 +348,9 @@ class StockNotification
         return $stmt->rowCount();
     }
 
+    /**
+     * Permanently removes a notification record when dismissed by Admin.
+     */
     public static function delete(int $id): void
     {
         global $connection;

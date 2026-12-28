@@ -3,6 +3,7 @@
 require_once '_guards.php';
 Guard::adminOnly();
 
+// C1: Load active low-stock alerts so Admin sees them immediately upon landing on Inventory
 $products = Product::all();
 $activeAlerts = StockNotification::getActiveAlerts();
 $unreadCount = count(array_filter($activeAlerts, fn($a) => $a->status === StockNotification::STATUS_UNREAD));
@@ -37,6 +38,7 @@ $unreadCount = count(array_filter($activeAlerts, fn($a) => $a->status === StockN
                 <?php displayFlashMessage('add_stock') ?>
                 <?php displayFlashMessage('stock_notifications') ?>
 
+                <!-- C1: Immediate low-stock banner (usability target: Admin sees alerts at once) -->
                 <?php if (!empty($activeAlerts)) : ?>
                 <div class="stock-alert-banner" role="alert">
                     <div class="stock-alert-banner-header">

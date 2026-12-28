@@ -3,12 +3,14 @@
 require_once '_guards.php';
 Guard::adminOnly();
 
+// C1 (Module M2): Manage Stock Notifications — allowlisted status filter prevents arbitrary SQL filters
 $filter = strtoupper(get('status') ?: 'ACTIVE');
 $allowedFilters = ['ACTIVE', 'UNREAD', 'READ', 'RESOLVED', 'ALL'];
 if (!in_array($filter, $allowedFilters, true)) {
     $filter = 'ACTIVE';
 }
 
+// Fetch filtered alerts plus live inventory metrics for the summary KPI cards
 $notifications = $filter === 'ALL'
     ? StockNotification::all()
     : StockNotification::all($filter);
@@ -43,6 +45,7 @@ $lowStockOnlyCount = count(array_filter($products, fn($p) => !$p->isOutOfStock()
                 <?php displayFlashMessage('stock_notifications') ?>
                 <?php displayFlashMessage('add_stock') ?>
 
+                <!-- C1: Summary cards highlight unread alerts and out-of-stock / low-stock products -->
                 <div class="summary-grid">
                     <div class="summary-card danger">
                         <div class="summary-card-label">Unread Alerts</div>
@@ -62,6 +65,7 @@ $lowStockOnlyCount = count(array_filter($products, fn($p) => !$p->isOutOfStock()
                     </div>
                 </div>
 
+                <!-- C1: Filter tabs and POST+CSRF toolbar actions (on-demand scan & bulk mark-read) -->
                 <div class="toolbar">
                     <div class="filter-tabs">
                         <a href="admin_stock_notifications.php?status=ACTIVE" class="filter-tab <?= $filter === 'ACTIVE' ? 'active' : '' ?>">Active</a>
@@ -166,6 +170,7 @@ $lowStockOnlyCount = count(array_filter($products, fn($p) => !$p->isOutOfStock()
                     </tbody>
                 </table>
 
+                <!-- C1: Per-product and bulk minimum stock threshold controls -->
                 <div class="toolbar mt-16">
                     <div class="section-heading" style="margin: 0;">Minimum Stock Level Settings</div>
                     <form method="POST" action="api/stock_notification_controller.php" class="inline-threshold-form">

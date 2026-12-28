@@ -1,4 +1,5 @@
 <?php
+// C1: Compute unread low-stock alert badge only for Admins; degrade safely if DB is not migrated yet
 $navUser = User::getAuthenticatedUser();
 $unreadStockAlertCount = 0;
 if ($navUser && $navUser->role === ROLE_ADMIN) {
