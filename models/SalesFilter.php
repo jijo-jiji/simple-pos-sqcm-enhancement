@@ -85,6 +85,19 @@ class SalesFilter
         return $parts ? implode(' | ', $parts) : 'All sales';
     }
 
+    /**
+     * C3: the same filter as query string values, for the Print PDF link.
+     */
+    public function toQuery(): array
+    {
+        return array_filter([
+            'from' => $this->from,
+            'to' => $this->to,
+            'product_id' => $this->product->id ?? '',
+            'category_id' => $this->category->id ?? '',
+        ]);
+    }
+
     private static function readDate(array $query, string $key): string
     {
         $value = static::readText($query, $key);

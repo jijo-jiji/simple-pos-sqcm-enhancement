@@ -48,3 +48,8 @@
 .sales-date {
     white-space: nowrap;
 }
+
+/* C3: Print Sales Report */
+.sales-heading {
+    justify-content: space-between;
+}
