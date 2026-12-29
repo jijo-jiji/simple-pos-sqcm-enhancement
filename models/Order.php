@@ -10,11 +10,15 @@ class Order
 
     public function __construct($order)
     {
-        $this->id = $order['id'];
-        $this->user_id = $order['user_id'];
+        $this->id = intval($order['id']);
+        $this->user_id = $order['user_id'] !== null ? intval($order['user_id']) : null;
         $this->created_at = $order['created_at'];
     }
 
+    /**
+     * Inserts an order row and returns it via lastInsertId() so concurrent checkouts
+     * inside transactions always receive their own order record.
+     */
     public static function create($user_id)
     {
         global $connection;
@@ -24,9 +28,30 @@ class Order
         $stmt->bindParam('user_id', $user_id);
         $stmt->execute();
 
-        return static::getLastRecord();
+        $lastId = $connection->lastInsertId();
+        return $lastId ? static::find($lastId) : static::getLastRecord();
     }
 
+    /**
+     * Looks up a single order by primary key.
+     */
+    public static function find($id)
+    {
+        global $connection;
+
+        $stmt = $connection->prepare('SELECT * FROM `orders` WHERE id=:id');
+        $stmt->bindParam('id', $id, PDO::PARAM_INT);
+        $stmt->execute();
+        $stmt->setFetchMode(PDO::FETCH_ASSOC);
+
+        $result = $stmt->fetchAll();
+
+        if (count($result) >= 1) {
+            return new Order($result[0]);
+        }
+
+        return null;
+    }
 
     public static function getLastRecord()
     {

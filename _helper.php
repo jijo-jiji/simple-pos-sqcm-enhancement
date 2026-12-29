@@ -50,3 +50,26 @@ function displayFlashMessage($name) {
 
     echo formattedFlashMessage($flashMessage);
 }
+
+// Generate a cryptographically secure per-session CSRF token on first use
+function csrfToken(): string {
+    if (empty($_SESSION['csrf_token'])) {
+        $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
+    }
+    return $_SESSION['csrf_token'];
+}
+
+// Render the hidden CSRF field for state-changing POST forms
+function csrfInput(): string {
+    return sprintf(
+        '<input type="hidden" name="csrf_token" value="%s">',
+        htmlspecialchars(csrfToken(), ENT_QUOTES, 'UTF-8')
+    );
+}
+
+// Constant-time comparison prevents timing attacks against session CSRF tokens
+function verifyCsrfToken(?string $token): bool {
+    return is_string($token)
+        && !empty($_SESSION['csrf_token'])
+        && hash_equals($_SESSION['csrf_token'], $token);
+}

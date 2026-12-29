@@ -15,12 +15,28 @@ document.addEventListener('alpine:init', function () {
                 })
             },
 
+            // Client-side pre-check complements server-side transactional stock locking
             validate: function(e) {
+                if (this.carts.length == 0) {
+                    alert('Please add at least one product to the cart.');
+                    e.preventDefault();
+                    return;
+                }
+
+                // Prevent submitting quantities above available stock before hitting the server
+                for (let cart of this.carts) {
+                    if (cart.quantity < 1 || cart.quantity > cart.product.quantity) {
+                        alert(`Insufficient stock for ${cart.product.name}. Available: ${cart.product.quantity}`);
+                        e.preventDefault();
+                        return;
+                    }
+                }
 
                 let change = this.calculateChange();
 
-                if (change < 0 || this.carts.length == 0)
-                    e.preventDefault()
+                if (change < 0) {
+                    e.preventDefault();
+                }
             },
 
             calculateChange: function()
@@ -28,7 +44,7 @@ document.addEventListener('alpine:init', function () {
                 let change = this.payment - this.totalPrice
 
                 if (change < 0) {
-                    alert('Not enought payement');
+                    alert('Not enough payment');
                 } else {
                    _this.$refs.change.innerText = change +'php'
                 }
@@ -49,9 +65,12 @@ document.addEventListener('alpine:init', function () {
                 }
             },
 
+            // Cap cart quantity at the product's available stock and notify the cashier clearly
             addQuantity: function(cart){
                 if (cart.quantity < cart.product.quantity) {
                     cart.quantity++
+                } else {
+                    alert(`Maximum available stock reached for ${cart.product.name} (${cart.product.quantity}).`)
                 }
             },
 
@@ -60,12 +79,15 @@ document.addEventListener('alpine:init', function () {
                 let product = products.find(product=>product.id == id)
                 let cart = this.carts.find(cart => cart.product.id == id) 
 
-                if (product.quantity < 1) return alert('Out of stock');
+                // Reject out-of-stock products immediately so cashier cannot add 0-stock items
+                if (!product || product.quantity < 1) return alert('Out of stock');
 
 
                 if (cart) {
                     if (cart.quantity < product.quantity) {
                         cart.quantity++
+                    } else {
+                        alert(`Maximum available stock reached for ${product.name} (${product.quantity}).`)
                     }
                 } else {
                     this.carts.push({
